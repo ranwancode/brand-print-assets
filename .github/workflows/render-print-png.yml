@@ -25,21 +25,26 @@ jobs:
             echo "Downloaded Space Grotesk Bold from Google Fonts"
           fi
           fc-cache -f
-          fc-list | grep -i "Space Grotesk" || true
-      - name: Render SVG to 3600x4200 300 DPI transparent PNG
+      - name: Render all prints/*.svg to 3600x4200 300 DPI transparent PNGs
         run: |
-          rsvg-convert -w 3600 -h 4200 prints/nwnc-front.svg -o /tmp/nwnc-raw.png
-          python3 - <<'PY'
+          for svg in prints/*.svg; do
+            base="${svg%.svg}"
+            out="${base}-300dpi.png"
+            rsvg-convert -w 3600 -h 4200 "$svg" -o /tmp/raw.png
+            python3 - "$out" <<'PY'
+          import sys
           from PIL import Image
-          im = Image.open('/tmp/nwnc-raw.png').convert('RGBA')
-          im.save('prints/nwnc-front-300dpi.png', format='PNG', dpi=(300, 300), optimize=True)
-          check = Image.open('prints/nwnc-front-300dpi.png')
-          print(f"VERIFIED_PNG: size={check.size}, mode={check.mode}, dpi={check.info.get('dpi')}")
+          out = sys.argv[1]
+          im = Image.open('/tmp/raw.png').convert('RGBA')
+          im.save(out, format='PNG', dpi=(300, 300), optimize=True)
+          c = Image.open(out)
+          print(f"VERIFIED_PNG: file={out}, size={c.size}, mode={c.mode}, dpi={c.info.get('dpi')}")
           PY
-          ls -lh prints/nwnc-front-300dpi.png
-      - name: Commit rendered 300 DPI PNG
+          done
+          ls -lh prints/*-300dpi.png
+      - name: Commit rendered 300 DPI PNGs
         run: |
           git config user.name "ranwancode"
           git config user.email "ranwancode@users.noreply.github.com"
-          git add prints/nwnc-front-300dpi.png
-          git diff --cached --quiet || (git commit -m "Render 300 DPI transparent nwnc-front-300dpi.png" && git push)
+          git add prints/*-300dpi.png
+          git diff --cached --quiet || (git commit -m "Render 300 DPI transparent print PNGs" && git push)
