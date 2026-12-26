@@ -17,9 +17,13 @@ jobs:
       - name: Install rsvg-convert and Space Grotesk Bold
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq librsvg2-bin fontconfig python3-pil
+          sudo apt-get install -y -qq librsvg2-bin fontconfig python3-pil fonts-liberation
           mkdir -p ~/.local/share/fonts
-          curl -fsSL "https://github.com/floriankarsten/space-grotesk/raw/master/fonts/ttf/SpaceGrotesk-Bold.ttf" -o ~/.local/share/fonts/SpaceGrotesk-Bold.ttf
+          FONT_URL=$(curl -fsSL "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700" | grep -oE 'https://[^)]+\.ttf' | head -n 1 || true)
+          if [ -n "$FONT_URL" ]; then
+            curl -fsSL "$FONT_URL" -o ~/.local/share/fonts/SpaceGrotesk-Bold.ttf
+            echo "Downloaded Space Grotesk Bold from Google Fonts"
+          fi
           fc-cache -f
           fc-list | grep -i "Space Grotesk" || true
       - name: Render SVG to 3600x4200 300 DPI transparent PNG
